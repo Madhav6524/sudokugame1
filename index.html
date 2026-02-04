@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sudoku Solver | Solve or Play Online</title>
+    <link rel="stylesheet" href="style.css">
+    <script async src="https://docs.opencv.org/4.7.0/opencv.js" onload="onOpenCvReady()" type="text/javascript"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+</head>
+<body data-theme="light">
+    <!-- Header -->
+    <header class="header">
+        <div class="logo" onclick="showScreen('home')">
+            <span class="logo-icon">⬡</span>
+            <span class="logo-text">Sudoku</span>
+        </div>
+        <span class="creator-credit">Created by Madhav</span>
+        <nav class="nav">
+            <button class="nav-btn" onclick="showScreen('home')">Home</button>
+            <button class="nav-btn" onclick="showScreen('solver')">Solver</button>
+            <button class="nav-btn" onclick="showScreen('play')">Play</button>
+        </nav>
+        <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">
+            <span class="theme-icon">☀️</span>
+        </button>
+    </header>
+
+    <!-- Home Screen -->
+    <main id="home-screen" class="screen active">
+        <div class="hero">
+            <h1 class="hero-title">Sudoku Solver</h1>
+            <p class="hero-subtitle">Solve or Play Sudoku Online</p>
+            <div class="hero-buttons">
+                <button class="btn btn-primary btn-large" onclick="showScreen('solver')">
+                    <span class="btn-icon">🔍</span>
+                    <span class="btn-text">Solver Mode</span>
+                    <span class="btn-desc">Upload or enter puzzles</span>
+                </button>
+                <button class="btn btn-secondary btn-large" onclick="showScreen('play')">
+                    <span class="btn-icon">🎮</span>
+                    <span class="btn-text">Play Mode</span>
+                    <span class="btn-desc">Challenge yourself</span>
+                </button>
+            </div>
+        </div>
+        <div class="features">
+            <div class="feature-card">
+                <span class="feature-icon">📷</span>
+                <h3>Image Recognition</h3>
+                <p>Upload a photo of any Sudoku puzzle</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon">⚡</span>
+                <h3>Instant Solving</h3>
+                <p>Get solutions in milliseconds</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon">🏆</span>
+                <h3>Rankings</h3>
+                <p>Track your progress and compete</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Solver Screen -->
+    <main id="solver-screen" class="screen">
+        <div class="solver-container">
+            <h2 class="screen-title">Sudoku Solver</h2>
+            
+            <!-- Input Options -->
+            <div class="input-options">
+                <button class="tab-btn active" onclick="switchSolverTab('manual')">Manual Entry</button>
+                <button class="tab-btn" onclick="switchSolverTab('samples')">Load Sample</button>
+                <button class="tab-btn" onclick="switchSolverTab('image')">Upload Image</button>
+            </div>
+
+            <!-- Sample Puzzles Section -->
+            <div id="samples-section" class="samples-section hidden">
+                <p class="samples-hint">Select a sample puzzle to load:</p>
+                <div class="sample-buttons">
+                    <button class="sample-btn" onclick="loadSamplePuzzle('easy')">
+                        <span class="sample-icon">🌱</span>
+                        <span>Easy</span>
+                    </button>
+                    <button class="sample-btn" onclick="loadSamplePuzzle('medium')">
+                        <span class="sample-icon">🌿</span>
+                        <span>Medium</span>
+                    </button>
+                    <button class="sample-btn" onclick="loadSamplePuzzle('hard')">
+                        <span class="sample-icon">🌲</span>
+                        <span>Hard</span>
+                    </button>
+                    <button class="sample-btn" onclick="loadSamplePuzzle('expert')">
+                        <span class="sample-icon">🔥</span>
+                        <span>Expert</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Image Upload Section -->
+            <div id="image-upload-section" class="upload-section hidden">
+                <div class="ocr-notice" id="ocr-notice">
+                    <p>📷 <strong>Smart Scanner:</strong> Upload a clear photo of a Sudoku puzzle. The AI will detect the grid and read the numbers.</p>
+                </div>
+                <div class="upload-area" id="upload-area">
+                    <input type="file" id="image-input" accept="image/png,image/jpg,image/jpeg" hidden>
+                    <span class="upload-icon">📷</span>
+                    <p class="upload-text">Drop image here or click to upload</p>
+                    <p class="upload-hint">PNG, JPG, JPEG (Max 10MB)</p>
+                </div>
+                <div id="image-preview-container" class="image-preview-container hidden">
+                    <img id="image-preview" class="image-preview" alt="Uploaded Sudoku">
+                    <button class="btn btn-small" onclick="clearImage()">Clear Image</button>
+                </div>
+                <div id="ocr-status" class="ocr-status hidden">
+                    <div class="loader"></div>
+                    <span>Processing image...</span>
+                </div>
+            </div>
+
+            <!-- Sudoku Grid -->
+            <div class="solver-grid-container">
+                <div id="solver-grid" class="sudoku-grid"></div>
+            </div>
+
+            <!-- Solver Controls -->
+            <div class="solver-controls">
+                <button class="btn btn-primary" onclick="solveInstantly()">
+                    <span>⚡</span> Solve Instantly
+                </button>
+                <button class="btn btn-secondary" onclick="solveStepByStep()">
+                    <span>👁</span> Step-by-Step
+                </button>
+                <button class="btn btn-accent" onclick="getHint()">
+                    <span>💡</span> Hint
+                </button>
+                <button class="btn btn-outline" onclick="clearSolverGrid()">
+                    <span>🗑</span> Clear
+                </button>
+            </div>
+
+            <!-- Validation Message -->
+            <div id="solver-message" class="message hidden"></div>
+
+            <!-- Step Controls (shown during step-by-step) -->
+            <div id="step-controls" class="step-controls hidden">
+                <button class="btn btn-small" onclick="previousStep()">← Previous</button>
+                <span id="step-counter">Step 0 / 0</span>
+                <button class="btn btn-small" onclick="nextStep()">Next →</button>
+                <button class="btn btn-small btn-accent" onclick="autoPlay()">▶ Auto Play</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Play Screen -->
+    <main id="play-screen" class="screen">
+        <div class="play-container">
+            <!-- Difficulty Selection -->
+            <div id="difficulty-selection" class="difficulty-selection">
+                <h2 class="screen-title">Choose Difficulty</h2>
+                <div class="difficulty-buttons">
+                    <button class="difficulty-btn easy" onclick="startGame('easy')">
+                        <span class="diff-icon">🌱</span>
+                        <span class="diff-name">Easy</span>
+                        <span class="diff-desc">45 cells filled</span>
+                    </button>
+                    <button class="difficulty-btn medium" onclick="startGame('medium')">
+                        <span class="diff-icon">🌿</span>
+                        <span class="diff-name">Medium</span>
+                        <span class="diff-desc">35 cells filled</span>
+                    </button>
+                    <button class="difficulty-btn hard" onclick="startGame('hard')">
+                        <span class="diff-icon">🌲</span>
+                        <span class="diff-name">Hard</span>
+                        <span class="diff-desc">25 cells filled</span>
+                    </button>
+                </div>
+                <!-- Best Scores -->
+                <div id="best-scores" class="best-scores">
+                    <h3>Best Scores</h3>
+                    <div class="scores-list" id="scores-list"></div>
+                </div>
+            </div>
+
+            <!-- Game Area -->
+            <div id="game-area" class="game-area hidden">
+                <!-- Game Stats -->
+                <div class="game-stats">
+                    <div class="stat">
+                        <span class="stat-label">Time</span>
+                        <span class="stat-value" id="timer">00:00</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Mistakes</span>
+                        <span class="stat-value" id="mistakes">0/3</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Difficulty</span>
+                        <span class="stat-value" id="current-difficulty">Easy</span>
+                    </div>
+                </div>
+
+                <!-- Game Grid -->
+                <div class="game-grid-container">
+                    <div id="game-grid" class="sudoku-grid"></div>
+                </div>
+
+                <!-- Number Keypad -->
+                <div class="keypad">
+                    <button class="key-btn" onclick="selectNumber(1)">1</button>
+                    <button class="key-btn" onclick="selectNumber(2)">2</button>
+                    <button class="key-btn" onclick="selectNumber(3)">3</button>
+                    <button class="key-btn" onclick="selectNumber(4)">4</button>
+                    <button class="key-btn" onclick="selectNumber(5)">5</button>
+                    <button class="key-btn" onclick="selectNumber(6)">6</button>
+                    <button class="key-btn" onclick="selectNumber(7)">7</button>
+                    <button class="key-btn" onclick="selectNumber(8)">8</button>
+                    <button class="key-btn" onclick="selectNumber(9)">9</button>
+                </div>
+
+                <!-- Game Controls -->
+                <div class="game-controls">
+                    <button class="btn btn-outline" onclick="clearCell()">
+                        <span>⌫</span> Clear
+                    </button>
+                    <button class="btn btn-accent" onclick="getGameHint()">
+                        <span>💡</span> Hint
+                    </button>
+                    <button class="btn btn-secondary" onclick="restartGame()">
+                        <span>🔄</span> Restart
+                    </button>
+                    <button class="btn btn-outline" onclick="quitGame()">
+                        <span>✕</span> Quit
+                    </button>
+                </div>
+            </div>
+
+            <!-- Game Complete Modal -->
+            <div id="game-complete-modal" class="modal hidden">
+                <div class="modal-content">
+                    <h2 class="modal-title" id="modal-title">🎉 Congratulations!</h2>
+                    <div class="modal-stats">
+                        <div class="modal-stat">
+                            <span class="modal-stat-label">Time</span>
+                            <span class="modal-stat-value" id="final-time">00:00</span>
+                        </div>
+                        <div class="modal-stat">
+                            <span class="modal-stat-label">Mistakes</span>
+                            <span class="modal-stat-value" id="final-mistakes">0</span>
+                        </div>
+                        <div class="modal-stat">
+                            <span class="modal-stat-label">Score</span>
+                            <span class="modal-stat-value" id="final-score">0</span>
+                        </div>
+                    </div>
+                    <div class="rank-display">
+                        <span class="rank-label">Your Rank</span>
+                        <span class="rank-badge" id="rank-badge">Master</span>
+                    </div>
+                    <div class="modal-buttons">
+                        <button class="btn btn-primary" onclick="playAgain()">Play Again</button>
+                        <button class="btn btn-outline" onclick="backToMenu()">Main Menu</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
